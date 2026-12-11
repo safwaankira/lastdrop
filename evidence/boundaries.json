@@ -1,0 +1,281 @@
+{
+  "generatedAt": "2026-12-11T01:02:24.333Z",
+  "broadcast": true,
+  "accounts": {
+    "A": "0x821B0bA7Ab9100cf81cfbE7B19dFb919aF3Eb44D",
+    "B": "0xc7DC0001fe81A62Ba6bF1ACCBf28EE121A5919Da",
+    "C": "0xa21110E1eE010B70EbB5C7905Bb5Dc171B296562"
+  },
+  "sponsor": "0xfa219F1493D5ee63cEbC266327E40F0A299D431B",
+  "target": "0x8C8bd92385A2945b1C9Dc3e6E33b4b24E09c0983",
+  "initial": {
+    "budgets": {
+      "block": 34369562,
+      "A": "18971194000000000",
+      "B": "10000000000000000",
+      "C": "0"
+    },
+    "balances": {
+      "A": "19979000000000000",
+      "B": "19979000000000000",
+      "C": "19944128000000000"
+    }
+  },
+  "cases": [
+    {
+      "id": "A1",
+      "title": "identity isolation: C has no quota",
+      "account": "C",
+      "expect": {
+        "classification": "SPONSOR_DECLINED",
+        "feePaidBy": "sender",
+        "aUnchanged": true,
+        "bUnchanged": true
+      },
+      "preview": {
+        "decision": "InsufficientBudget",
+        "reserveWei": "41152000000000"
+      },
+      "budgetsBefore": {
+        "block": 34369568,
+        "A": "18971194000000000",
+        "B": "10000000000000000",
+        "C": "0"
+      },
+      "result": {
+        "hash": "0xc665b86d9d2554e0f9a43cd82d3f230145a82b3031e7c693c2fe4a8ea0f16fe9",
+        "explorer": "https://atlantic.pharosscan.xyz/tx/0xc665b86d9d2554e0f9a43cd82d3f230145a82b3031e7c693c2fe4a8ea0f16fe9",
+        "sender": "0xa21110E1eE010B70EbB5C7905Bb5Dc171B296562",
+        "payer": "0xfa219F1493D5ee63cEbC266327E40F0A299D431B",
+        "nonce": 6,
+        "gasLimit": "41152",
+        "maxFeePerGas": "1000000000",
+        "outcome": "INCLUDED",
+        "block": 34369571,
+        "status": 0,
+        "type": "0x53",
+        "gasUsed": 28612,
+        "feeWei": "28612000000000",
+        "senderBalanceBefore": "19944128000000000",
+        "senderBalanceAfter": "19915516000000000",
+        "senderPaidWei": "28612000000000",
+        "feePaidBy": "sender",
+        "receiptPayerField": "0xfa219f1493d5ee63cebc266327e40f0a299d431b",
+        "sponsorApproved": false,
+        "quotaReservedWei": "0",
+        "quotaRemainingWei": null,
+        "classification": "SPONSOR_DECLINED"
+      },
+      "budgetsAfter": {
+        "block": 34369573,
+        "A": "18971194000000000",
+        "B": "10000000000000000",
+        "C": "0"
+      },
+      "pass": true
+    },
+    {
+      "id": "A2",
+      "title": "call isolation: A uses selector ping()",
+      "account": "A",
+      "expect": {
+        "classification": "SPONSOR_DECLINED",
+        "feePaidBy": "sender",
+        "aUnchanged": true,
+        "bUnchanged": true
+      },
+      "preview": {
+        "decision": "WrongSelector",
+        "reserveWei": "0"
+      },
+      "budgetsBefore": {
+        "block": 34369576,
+        "A": "18971194000000000",
+        "B": "10000000000000000",
+        "C": "0"
+      },
+      "result": {
+        "hash": "0xac0d6925907b774f8050a7eb69e67d0fbd56fbf06edf1b010545beee4d8b0bf9",
+        "explorer": "https://atlantic.pharosscan.xyz/tx/0xac0d6925907b774f8050a7eb69e67d0fbd56fbf06edf1b010545beee4d8b0bf9",
+        "sender": "0x821B0bA7Ab9100cf81cfbE7B19dFb919aF3Eb44D",
+        "payer": "0xfa219F1493D5ee63cEbC266327E40F0A299D431B",
+        "nonce": 15,
+        "gasLimit": "41152",
+        "maxFeePerGas": "1000000000",
+        "outcome": "INCLUDED",
+        "block": 34369580,
+        "status": 0,
+        "type": "0x53",
+        "gasUsed": 27983,
+        "feeWei": "27983000000000",
+        "senderBalanceBefore": "19979000000000000",
+        "senderBalanceAfter": "19951017000000000",
+        "senderPaidWei": "27983000000000",
+        "feePaidBy": "sender",
+        "receiptPayerField": "0xfa219f1493d5ee63cebc266327e40f0a299d431b",
+        "sponsorApproved": false,
+        "quotaReservedWei": "0",
+        "quotaRemainingWei": null,
+        "classification": "SPONSOR_DECLINED"
+      },
+      "budgetsAfter": {
+        "block": 34369582,
+        "A": "18971194000000000",
+        "B": "10000000000000000",
+        "C": "0"
+      },
+      "pass": true
+    },
+    {
+      "id": "A3",
+      "title": "gas cap: one unit above maxGasLimitPerTx",
+      "account": "A",
+      "block": 34369585,
+      "inputs": {
+        "gasLimit": "300001"
+      },
+      "decision": "GasLimitTooHigh",
+      "control": {
+        "gasLimit": "300000",
+        "decision": "Approved"
+      },
+      "pass": true
+    },
+    {
+      "id": "A4",
+      "title": "budget edge: largest reserve within the budget vs smallest overshoot",
+      "account": "A",
+      "block": 34369585,
+      "remainingWei": "18971194000000000",
+      "within": {
+        "gasLimit": "300000",
+        "maxFeePerGas": "63237313333",
+        "reserveWei": "18971193999900000",
+        "underByWei": "100000",
+        "decision": "Approved"
+      },
+      "over": {
+        "gasLimit": "298215",
+        "maxFeePerGas": "63615827507",
+        "reserveWei": "18971194000000005",
+        "overByWei": "5",
+        "decision": "InsufficientBudget"
+      },
+      "note": "Preview only. These fee values are above the vault gas-price cap, so they test the policy arithmetic, not a broadcast.",
+      "pass": true
+    },
+    {
+      "id": "B1",
+      "title": "fee attribution: approved call whose target reverts",
+      "account": "A",
+      "expect": {
+        "classification": "APPROVED_TARGET_REVERTED",
+        "feePaidBy": "sponsor",
+        "bUnchanged": true
+      },
+      "preview": {
+        "decision": "Approved",
+        "reserveWei": "41152000000000"
+      },
+      "budgetsBefore": {
+        "block": 34369589,
+        "A": "18971194000000000",
+        "B": "10000000000000000",
+        "C": "0"
+      },
+      "result": {
+        "hash": "0x4214a4c888e8200a164b6eb5baf4d01ffd34d2e06cd1bfbf93b08ebb5f59168d",
+        "explorer": "https://atlantic.pharosscan.xyz/tx/0x4214a4c888e8200a164b6eb5baf4d01ffd34d2e06cd1bfbf93b08ebb5f59168d",
+        "sender": "0x821B0bA7Ab9100cf81cfbE7B19dFb919aF3Eb44D",
+        "payer": "0xfa219F1493D5ee63cEbC266327E40F0A299D431B",
+        "nonce": 16,
+        "gasLimit": "41152",
+        "maxFeePerGas": "1000000000",
+        "outcome": "INCLUDED",
+        "block": 34369591,
+        "status": 0,
+        "type": "0x53",
+        "gasUsed": 34233,
+        "feeWei": "34233000000000",
+        "senderBalanceBefore": "19951017000000000",
+        "senderBalanceAfter": "19951017000000000",
+        "senderPaidWei": "0",
+        "feePaidBy": "sponsor",
+        "receiptPayerField": "0xfa219f1493d5ee63cebc266327e40f0a299d431b",
+        "sponsorApproved": true,
+        "quotaReservedWei": "41152000000000",
+        "quotaRemainingWei": "18930042000000000",
+        "classification": "APPROVED_TARGET_REVERTED"
+      },
+      "budgetsAfter": {
+        "block": 34369593,
+        "A": "18930042000000000",
+        "B": "10000000000000000",
+        "C": "0"
+      },
+      "pass": true
+    },
+    {
+      "id": "CTL",
+      "title": "control: B runs one clean sponsored action",
+      "account": "B",
+      "plan": {
+        "gasLimit": "41152",
+        "maxFeePerGas": "1000000000",
+        "reserveWei": "41152000000000",
+        "fits": true
+      },
+      "budgetsBefore": {
+        "block": 34369596,
+        "A": "18930042000000000",
+        "B": "10000000000000000",
+        "C": "0"
+      },
+      "result": {
+        "hash": "0x8c7b93f82fea9a97ffc67773422a02db1d5e2ea8b48407b386615db56f1f01a0",
+        "explorer": "https://atlantic.pharosscan.xyz/tx/0x8c7b93f82fea9a97ffc67773422a02db1d5e2ea8b48407b386615db56f1f01a0",
+        "sender": "0xc7DC0001fe81A62Ba6bF1ACCBf28EE121A5919Da",
+        "payer": "0xfa219F1493D5ee63cEbC266327E40F0A299D431B",
+        "nonce": 1,
+        "gasLimit": "41152",
+        "maxFeePerGas": "1000000000",
+        "outcome": "INCLUDED",
+        "block": 34369601,
+        "status": 1,
+        "type": "0x53",
+        "gasUsed": 34266,
+        "feeWei": "34266000000000",
+        "senderBalanceBefore": "19979000000000000",
+        "senderBalanceAfter": "19979000000000000",
+        "senderPaidWei": "0",
+        "feePaidBy": "sponsor",
+        "receiptPayerField": "0xfa219f1493d5ee63cebc266327e40f0a299d431b",
+        "sponsorApproved": true,
+        "quotaReservedWei": "41152000000000",
+        "quotaRemainingWei": "9958848000000000",
+        "classification": "APPROVED_TARGET_OK"
+      },
+      "budgetsAfter": {
+        "block": 34369603,
+        "A": "18930042000000000",
+        "B": "9958848000000000",
+        "C": "0"
+      },
+      "pass": true
+    }
+  ],
+  "final": {
+    "budgets": {
+      "block": 34369605,
+      "A": "18930042000000000",
+      "B": "9958848000000000",
+      "C": "0"
+    },
+    "balances": {
+      "A": "19951017000000000",
+      "B": "19979000000000000",
+      "C": "19915516000000000"
+    }
+  },
+  "allPass": true
+}

@@ -1,0 +1,68 @@
+{
+  "date": "2026-12-11",
+  "sender": "0xa21110E1eE010B70EbB5C7905Bb5Dc171B296562",
+  "payer": "0x0873E89858D3B08da1B7Bd63a8846a12FfdB1356",
+  "note": "FaucetSponsor daily allowance 0.01 PHRS. Quota figures are decoded from the sponsor log in each receipt.",
+  "runs": [
+    {
+      "label": "valid sponsored",
+      "hash": "0x18db2b6c7077856c245f28adf69dda156e6cf14c94de44ccd02b61c492077bed",
+      "gasLimit": "100000",
+      "maxFeePerGas": "1000000000",
+      "status": "0x1",
+      "gasUsed": 58730,
+      "block": 34367564,
+      "senderPaidWei": "0",
+      "receiptPayerField": "0x0873e89858d3b08da1b7bd63a8846a12ffdb1356",
+      "faucetSponsorLog": "100000000000000 reserved, 9900000000000000 left"
+    },
+    {
+      "label": "over daily quota (reserve 0.0102 > 0.01)",
+      "hash": "0xc35bc0a66c8019f85e67bf379dbc0d9f3a43f761e1fc9331f9ebbf750e12e6a3",
+      "gasLimit": "510000",
+      "maxFeePerGas": "20000000000",
+      "status": "0x1",
+      "gasUsed": 41995,
+      "block": 34367569,
+      "senderPaidWei": "0",
+      "receiptPayerField": "0x0873e89858d3b08da1b7bd63a8846a12ffdb1356",
+      "faucetSponsorLog": "510000000000000 reserved, 9390000000000000 left (maxFee was 20 gwei: reserve used the 1 gwei effective price)"
+    },
+    {
+      "label": "drain quota to 0.00039 (gasLimit 9,000,000)",
+      "hash": "0xb268498b1cc212b073472c3b6b0412e591b8548402c0d8f78859e33ca79a53bf",
+      "gasLimit": "9000000",
+      "maxFeePerGas": "1000000000",
+      "status": "0x1",
+      "gasUsed": 41995,
+      "block": 34367605,
+      "senderPaidWei": "0",
+      "receiptPayerField": "0x0873e89858d3b08da1b7bd63a8846a12ffdb1356",
+      "faucetSponsorLog": "9000000000000000 reserved, 390000000000000 left"
+    },
+    {
+      "label": "1 gas over remaining quota (390,001)",
+      "hash": "0x48a1b27d24ab1c1de2328dfb4476eddf41a36f18bb2591bb7a67a197e29dacea",
+      "gasLimit": "390001",
+      "maxFeePerGas": "1000000000",
+      "status": "0x0",
+      "gasUsed": 34872,
+      "block": 34367611,
+      "senderPaidWei": "34872000000000",
+      "receiptPayerField": "0x0873e89858d3b08da1b7bd63a8846a12ffdb1356",
+      "faucetSponsorLog": "declined: 390001 gas x 1 gwei is 1 gwei-gas above what was left"
+    },
+    {
+      "label": "exactly remaining quota (390,000)",
+      "hash": "0xf6771828687ef3ded0bda8322bf00bf3fd39c4e8ad48e2bc53e169a4fee3201e",
+      "gasLimit": "390000",
+      "maxFeePerGas": "1000000000",
+      "status": "0x1",
+      "gasUsed": 41995,
+      "block": 34367615,
+      "senderPaidWei": "0",
+      "receiptPayerField": "0x0873e89858d3b08da1b7bd63a8846a12ffdb1356",
+      "faucetSponsorLog": "390000000000000 reserved, 0 left"
+    }
+  ]
+}
