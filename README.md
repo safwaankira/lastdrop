@@ -22,6 +22,16 @@ The starter kit's notes already say that ChallengeSponsor reserves `gasLimit × 
 - **A loop that stops before the edge.** A declined `0x53` is still included and the sender pays for it, so an agent should not find the end of its quota by hitting it. The loop checks the quota, the target call and the sponsor's own preview before signing, and returns one of nine named stop reasons with the fallbacks that are actually available.
 - **Measured numbers** for all of the above, with every transaction linked below.
 
+## Check it in a minute, no keys needed
+
+```bash
+npm ci && npm test
+node scripts/snapshot.mjs --block 34367563 0x821B0bA7Ab9100cf81cfbE7B19dFb919aF3Eb44D 0xc7DC0001fe81A62Ba6bF1ACCBf28EE121A5919Da 0xa21110E1eE010B70EbB5C7905Bb5Dc171B296562
+npm run plan -- 0x821B0bA7Ab9100cf81cfbE7B19dFb919aF3Eb44D --budget 0.01
+```
+
+The first line runs the offline tests. The second re-reads the initial snapshot from chain history. The third recomputes the sizing table from a live gas estimate. All three are read-only.
+
 ## Quick start
 
 ```bash
