@@ -38,8 +38,9 @@ export function fallback(reason, { balance, selfPayCostWei }) {
  */
 export async function runSession(opts) {
   try { return await runSessionInner(opts); } catch (e) {
-    if (!(e instanceof RpcError)) throw e;
-    return { sender: opts.wallet.address, strategy: opts.strategy ?? 'exact-fit', stopReason: STOP.RPC, detail: e.message, fallback: ['RETRY: the RPC failed, nothing was decided about the target or the sponsor. Check any hash already sent before retrying.'] };
+    const transport = ['NETWORK_ERROR', 'SERVER_ERROR', 'TIMEOUT', 'ECONNREFUSED', 'ENOTFOUND', 'ECONNRESET', 'ETIMEDOUT'];
+    if (!(e instanceof RpcError) && !transport.includes(e?.code) && !transport.includes(e?.cause?.code)) throw e;
+    return { sender: opts.wallet.address, strategy: opts.strategy ?? 'exact-fit', stopReason: STOP.RPC, detail: String(e.shortMessage || e.message).slice(0, 200), fallback: ['RETRY: the RPC failed, nothing was decided about the target or the sponsor. Check any hash already sent before retrying.'] };
   }
 }
 
