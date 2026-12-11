@@ -32,9 +32,11 @@ export async function previewPayment(provider, { sender, nonce, gasLimit, maxFee
 /** Thrown when the RPC itself failed (rate limit, timeout, bad URL). Never treated as a revert or a decline. */
 export class RpcError extends Error {}
 
-// A JSON-RPC error object means the node answered and refused; anything else is transport trouble.
+// Atlantic answers a reverted or declined simulation with JSON-RPC error code 3 ("execution reverted"),
+// which ethers surfaces as CALL_EXCEPTION. Everything else (rate limit, timeout, bad URL, unknown error)
+// is an RPC failure and says nothing about the target or the sponsor.
 function nodeRefused(e) {
-  return e?.code === 'CALL_EXCEPTION' || (e?.error && typeof e.error.code === 'number' && e.error.code !== -32005 && e.error.code !== 429);
+  return e?.code === 'CALL_EXCEPTION' || e?.error?.code === 3 || e?.info?.error?.code === 3;
 }
 
 /** Gas the whole sponsored transaction needs, willPay included. Null if the node refuses to estimate it. */

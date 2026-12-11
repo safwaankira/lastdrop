@@ -29,6 +29,19 @@ export function makeProvider(env = loadEnv()) {
 
 export function wallet(env, name) {
   const key = env[`PRIVATE_KEY_${name}`];
-  if (!key) throw new Error(`PRIVATE_KEY_${name} is not set (see .env.example)`);
+  if (!key) throw new UsageError(`PRIVATE_KEY_${name} is not set. Copy .env.example to .env and add your Atlantic test keys.`);
   return new ethers.Wallet(key.startsWith('0x') ? key : `0x${key}`);
+}
+
+/** A problem the user can fix; scripts print its message and exit 1 without a stack trace. */
+export class UsageError extends Error {}
+
+/** Call once at the top of a script. */
+export function cliErrors() {
+  const handle = (e) => {
+    if (e instanceof UsageError) console.error(e.message);
+    else console.error(`Failed: ${e?.shortMessage || e?.message || e}`);
+    process.exit(1);
+  };
+  process.on('uncaughtException', handle); process.on('unhandledRejection', handle);
 }

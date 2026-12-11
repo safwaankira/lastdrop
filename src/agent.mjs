@@ -38,7 +38,7 @@ export function fallback(reason, { balance, selfPayCostWei }) {
  */
 export async function runSession(opts) {
   try { return await runSessionInner(opts); } catch (e) {
-    const transport = ['NETWORK_ERROR', 'SERVER_ERROR', 'TIMEOUT', 'ECONNREFUSED', 'ENOTFOUND', 'ECONNRESET', 'ETIMEDOUT'];
+    const transport = ['NETWORK_ERROR', 'SERVER_ERROR', 'TIMEOUT', 'UNKNOWN_ERROR', 'BAD_DATA', 'ECONNREFUSED', 'ENOTFOUND', 'ECONNRESET', 'ETIMEDOUT'];
     if (!(e instanceof RpcError) && !transport.includes(e?.code) && !transport.includes(e?.cause?.code)) throw e;
     return { sender: opts.wallet.address, strategy: opts.strategy ?? 'exact-fit', stopReason: STOP.RPC, detail: String(e.shortMessage || e.message).slice(0, 200), fallback: ['RETRY: the RPC failed, nothing was decided about the target or the sponsor. Check any hash already sent before retrying.'] };
   }
@@ -87,6 +87,7 @@ async function runSessionInner({ provider, wallet, actions, strategy = 'exact-fi
       const reserve = gasLimit * maxFeePerGas;
       plan = { gasLimit, maxFeePerGas, reserveWei: reserve, fits: remaining >= reserve, reason: remaining >= reserve ? null : 'QUOTA_TOO_SMALL_FOR_NEXT_ACTION' };
     } else {
+      if (!st.baseFeePerGas) return finish(STOP.UNEXPECTED, { atAction: i, detail: 'latest block reports no base fee' });
       plan = fitGasLimit({ remainingWei: remaining, gasNeeded: est, baseFeePerGas: st.baseFeePerGas, maxGasLimitPerTx });
     }
     const selfPayCostWei = est * st.baseFeePerGas;

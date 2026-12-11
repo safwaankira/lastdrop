@@ -11,7 +11,8 @@
 //   B1  fee attribution      A calls run(0): approved, target reverts     -> quota reserved, sponsor pays, A pays nothing
 //   CTL control              B calls run(1) sized by fitGasLimit          -> approved, sponsor pays, B budget drops by the reserve
 import fs from 'node:fs';
-import { ADDR, loadEnv, makeProvider, wallet } from '../src/config.mjs';
+import { ADDR, loadEnv, makeProvider, wallet, cliErrors, UsageError } from '../src/config.mjs';
+cliErrors();
 import { fitGasLimit, smallestOvershoot } from '../src/fit.mjs';
 import { appIface, chainState, challengeSponsor, estimateSponsoredGas, previewPayment, sendAndAttribute } from '../src/chain.mjs';
 

@@ -1,7 +1,8 @@
 // npm run agent -- --account A --actions 12 --strategy exact-fit --cap 0.0005 [--broadcast] [--out evidence/x.json]
 import fs from 'node:fs';
 import { ethers } from 'ethers';
-import { ADDR, loadEnv, makeProvider, wallet } from '../src/config.mjs';
+import { ADDR, loadEnv, makeProvider, wallet, cliErrors, UsageError } from '../src/config.mjs';
+cliErrors();
 import { appIface } from '../src/chain.mjs';
 import { runSession } from '../src/agent.mjs';
 

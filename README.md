@@ -36,9 +36,9 @@ npm run verify                             # dry run of every boundary case
 npm run verify -- --broadcast              # sends them, writes evidence/boundaries-<time>.json
 ```
 
-Everything is a dry run until `--broadcast` is passed. The only dependency is `ethers` 6.17.0. Set a ZAN or Alchemy URL as `PHAROS_RPC_URL` for repeated runs; the public RPC allows 500 requests per 5 minutes.
+Everything is a dry run until `--broadcast` is passed. The only dependency is `ethers` 6.17.0. Set a ZAN or Alchemy URL as `PHAROS_RPC_URL` for repeated runs; the challenge guide gives the public RPC's limit as 500 requests per 5 minutes.
 
-**What a reviewer's accounts need.** A and B each need a ChallengeSponsor budget and C needs none, which is how the challenge's account packs arrive. `npm run verify` checks this first and exits if it does not hold. A full `--broadcast` run reserves one action of quota from A (41,152 gwei) and one from B; the five declined cases cost the sender about 28,000 gwei of gas each and no quota. Evidence files are never overwritten.
+**What a reviewer's accounts need.** A and B each need a ChallengeSponsor budget and C needs none, the roles the challenge guide gives its A/B/C accounts. `npm run verify` checks this first and exits if it does not hold. A full `--broadcast` run reserves one action of quota from A (41,152 gwei) and one from B; the five declined cases cost the sender about 28,000 gwei of gas each and no quota. Evidence files are never overwritten.
 
 ### `npm run plan -- --budget 0.01`
 
@@ -60,7 +60,7 @@ This table is arithmetic on a stated budget and a live gas estimate; it sends no
 6. **Send and attribute.** Signs the 14-field envelope, waits for the receipt, and reads who paid from the sender's balance at block N-1 and block N.
 7. **Stop with a reason:** `ALL_ACTIONS_DONE`, `SESSION_CAP_REACHED`, `QUOTA_EXHAUSTED`, `NO_SPONSOR_QUOTA`, `NEEDS_ONE_TIME_ACTIVATION`, `TARGET_WOULD_REVERT`, `SPONSOR_WOULD_DECLINE`, `RPC_ERROR` or `UNEXPECTED_RESULT`. On exhaustion it lists the fallbacks (wait, stop, self-pay) and offers self-pay only when the sender's balance covers it.
 
-An RPC failure is reported as `RPC_ERROR`, never as a revert or a decline. No model is called anywhere; the rules decide. The session cap (`--cap`) is enforced in `src/agent.mjs` before each send.
+A simulation counts as a revert or a decline only when the node answers "execution reverted"; any other failure (rate limit, timeout, bad URL) stops with `RPC_ERROR`. No model is called anywhere; the rules decide. The session cap (`--cap`) is enforced in `src/agent.mjs` before each send.
 
 ## Reuse it
 
@@ -120,7 +120,7 @@ The estimate (41,152) is the lowest gas limit the node accepts for this call, no
 | B1 | Fee attribution: A calls `run(0)`, approved, target reverts | status 0, `QuotaReserved` log, 41,152 gwei reserved | sponsor (A paid 0) | reduced by the reserve | unchanged | [`0x4214a4c8…`](https://atlantic.pharosscan.xyz/tx/0x4214a4c888e8200a164b6eb5baf4d01ffd34d2e06cd1bfbf93b08ebb5f59168d) |
 | CTL | Control: B runs `run(1)` sized by `fitGasLimit` | status 1 | sponsor (B paid 0) | unchanged | reduced by exactly 41,152 gwei | [`0x8c7b93f8…`](https://atlantic.pharosscan.xyz/tx/0x8c7b93f82fea9a97ffc67773422a02db1d5e2ea8b48407b386615db56f1f01a0) |
 
-In all five declined cases the sponsor's `checkPayment` preview gave the reason first: `InsufficientBudget`, `InsufficientBudget`, `WrongSelector`, `GasLimitTooHigh`, `NonZeroValue`. A4 is preview-only: its fee values are above the vault's 20 gwei gas-price cap, and reaching the edge by spending would drain a budget that cannot be topped up. The same edge is shown on-chain against FaucetSponsor below.
+In all five declined cases the sponsor's `checkPayment` preview gave the reason first: `InsufficientBudget`, `InsufficientBudget`, `WrongSelector`, `GasLimitTooHigh`, `NonZeroValue`. A6 is declined for the same reason as A1: ChallengeSponsor does not read `payerData`, so putting A's address there gives C nothing. A4 is preview-only: its fee values are above the vault's 20 gwei gas-price cap, and reaching the edge by spending would drain a budget that cannot be topped up. The same edge is shown on-chain against FaucetSponsor below.
 
 ### Final snapshot: block 34411283
 
@@ -165,6 +165,7 @@ Nothing here is reported as a vulnerability. Two observations differ from the dr
 
 - The action is `ReferenceApp.run(n)`, the only call ChallengeSponsor allows. The loop takes any `{ to, data }` list for a sponsor that allows it; only ChallengeSponsor's preview interface is wired in.
 - A call whose gas use depends on state that changes between estimate and inclusion needs a margin: pass a larger `gasNeeded`.
+- `maxFeePerGas` equals the base fee of the latest block. The base fee was 1 gwei in every block observed; if it rose between estimate and send, the transaction would wait in the pool rather than be included, and the loop would report the missing receipt.
 - A preview that approves can still be declined if another transaction from the same sender lands first. The loop sends one transaction at a time for that reason.
 - If no receipt arrives within 90 seconds the loop stops with `UNEXPECTED_RESULT` and the hash; the nonce may still be pending.
 - The concurrent-request bonus case is not attempted.

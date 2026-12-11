@@ -2,13 +2,15 @@
 //   node scripts/snapshot.mjs [--block N] [--out file] 0xA 0xB 0xC     (addresses default to the keys in .env)
 import fs from 'node:fs';
 import { ethers } from 'ethers';
-import { ADDR, loadEnv, makeProvider } from '../src/config.mjs';
+import { ADDR, loadEnv, makeProvider, cliErrors, UsageError } from '../src/config.mjs';
+cliErrors();
 import { challengeSponsor } from '../src/chain.mjs';
 
 const env = loadEnv(); const provider = makeProvider(env);
 const args = process.argv.slice(2); const opt = (k) => { const i = args.indexOf(`--${k}`); return i < 0 ? null : args[i + 1]; };
 let addrs = args.filter((a) => /^0x[0-9a-fA-F]{40}$/.test(a));
 if (!addrs.length) addrs = ['A', 'B', 'C'].filter((k) => env[`PRIVATE_KEY_${k}`]).map((k) => new ethers.Wallet(env[`PRIVATE_KEY_${k}`]).address);
+if (!addrs.length) throw new UsageError('No accounts: pass addresses, or set PRIVATE_KEY_A / _B / _C in .env.');
 const block = opt('block') ? Number(opt('block')) : await provider.getBlockNumber();
 const sponsor = challengeSponsor(provider);
 const header = await provider.getBlock(block);
