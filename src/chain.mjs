@@ -33,10 +33,11 @@ export async function previewPayment(provider, { sender, nonce, gasLimit, maxFee
 export class RpcError extends Error {}
 
 // Atlantic answers a reverted or declined simulation with JSON-RPC error code 3 ("execution reverted"),
-// which ethers surfaces as CALL_EXCEPTION. Everything else (rate limit, timeout, bad URL, unknown error)
+// The check reads that code directly: ethers labels any failed eth_call or eth_estimateGas CALL_EXCEPTION,
+// rate limits included, so its label is not used. Everything else (rate limit, timeout, bad URL, unknown error)
 // is an RPC failure and says nothing about the target or the sponsor.
 function nodeRefused(e) {
-  return e?.code === 'CALL_EXCEPTION' || e?.error?.code === 3 || e?.info?.error?.code === 3;
+  return (e?.info?.error?.code ?? e?.error?.code) === 3;
 }
 
 /** Gas the whole sponsored transaction needs, willPay included. Null if the node refuses to estimate it. */
