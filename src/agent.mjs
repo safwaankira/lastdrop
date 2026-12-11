@@ -5,7 +5,7 @@
 // The rules decide; nothing here calls a model. The session cap is enforced in code.
 import { ADDR } from './config.mjs';
 import { fitGasLimit } from './fit.mjs';
-import { chainState, challengeSponsor, estimateSponsoredGas, previewPayment, sendAndAttribute, targetReverts } from './chain.mjs';
+import { RpcError, chainState, challengeSponsor, estimateSponsoredGas, previewPayment, sendAndAttribute, targetReverts } from './chain.mjs';
 
 export const STOP = {
   NOT_ACTIVATED: 'NEEDS_ONE_TIME_ACTIVATION',
@@ -15,6 +15,7 @@ export const STOP = {
   TARGET_WOULD_REVERT: 'TARGET_WOULD_REVERT',
   SPONSOR_DECLINED_PREVIEW: 'SPONSOR_WOULD_DECLINE',
   UNEXPECTED: 'UNEXPECTED_RESULT',
+  RPC: 'RPC_ERROR',
   DONE: 'ALL_ACTIONS_DONE',
 };
 
@@ -30,10 +31,19 @@ export function fallback(reason, { balance, selfPayCostWei }) {
 }
 
 /**
- * strategy 'exact-fit'   gasLimit = node estimate, maxFeePerGas = base fee
- * strategy 'naive'       gasLimit = estimate * 1.2, maxFeePerGas = eth_gasPrice (what a default client does)
+ * strategy 'exact-fit'       gasLimit = node estimate, maxFeePerGas = base fee
+ * strategy 'ethers-default'  gasLimit = node estimate, maxFeePerGas = provider.getFeeData() (stock ethers v6)
+ * strategy 'kit-sizer'       gasLimit = estimate + 20%, maxFeePerGas = max(1 gwei, eth_gasPrice). This reimplements the
+ *                            sizing rule of the organiser's starter kit (lib/gas_sizer.mjs) as a baseline. 'naive' is an alias.
  */
-export async function runSession({ provider, wallet, actions, strategy = 'exact-fit', sessionCapWei = null, broadcast = false, log = () => {} }) {
+export async function runSession(opts) {
+  try { return await runSessionInner(opts); } catch (e) {
+    if (!(e instanceof RpcError)) throw e;
+    return { sender: opts.wallet.address, strategy: opts.strategy ?? 'exact-fit', stopReason: STOP.RPC, detail: e.message, fallback: ['RETRY: the RPC failed, nothing was decided about the target or the sponsor. Check any hash already sent before retrying.'] };
+  }
+}
+
+async function runSessionInner({ provider, wallet, actions, strategy = 'exact-fit', sessionCapWei = null, broadcast = false, log = () => {} }) {
   const sender = wallet.address, payer = ADDR.challengeSponsor;
   const sponsor = challengeSponsor(provider);
   const maxGasLimitPerTx = await sponsor.maxGasLimitPerTx();
@@ -64,12 +74,15 @@ export async function runSession({ provider, wallet, actions, strategy = 'exact-
     const remaining = await sponsor.remainingBudgetWei(sender);
     if (await targetReverts(provider, { sender, ...action })) return finish(STOP.TARGET_WOULD_REVERT, { atAction: i });
     const est = await estimateSponsoredGas(provider, { sender, ...action, payer, ceiling: maxGasLimitPerTx });
-    if (est === null) return finish(STOP.SPONSOR_DECLINED_PREVIEW, { atAction: i, detail: 'eth_estimateGas failed' });
+    if (est === null) return finish(STOP.SPONSOR_DECLINED_PREVIEW, { atAction: i, detail: 'node refused to estimate the sponsored call' });
 
     let plan;
-    if (strategy === 'naive') {
-      const gasLimit = (est * 12000n + 9999n) / 10000n;
-      const maxFeePerGas = BigInt(await provider.send('eth_gasPrice', []));
+    if (strategy !== 'exact-fit') {
+      const kit = strategy === 'kit-sizer' || strategy === 'naive';
+      if (!kit && strategy !== 'ethers-default') throw new Error(`unknown strategy ${strategy}`);
+      const gasLimit = kit ? (est * 120n + 99n) / 100n : est;
+      const networkGasPrice = BigInt(await provider.send('eth_gasPrice', []));
+      const maxFeePerGas = kit ? (networkGasPrice > 10n ** 9n ? networkGasPrice : 10n ** 9n) : (await provider.getFeeData()).maxFeePerGas;
       const reserve = gasLimit * maxFeePerGas;
       plan = { gasLimit, maxFeePerGas, reserveWei: reserve, fits: remaining >= reserve, reason: remaining >= reserve ? null : 'QUOTA_TOO_SMALL_FOR_NEXT_ACTION' };
     } else {

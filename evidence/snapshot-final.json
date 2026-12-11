@@ -1,0 +1,28 @@
+{
+  "block": 34411283,
+  "blockTime": "2026-12-11T11:40:29.000Z",
+  "sponsor": "0xfa219F1493D5ee63cEbC266327E40F0A299D431B",
+  "accounts": [
+    {
+      "label": "A",
+      "address": "0x821B0bA7Ab9100cf81cfbE7B19dFb919aF3Eb44D",
+      "nonce": 25,
+      "balanceWei": "19895300000000000",
+      "challengeSponsorBudgetWei": "18436218000000000"
+    },
+    {
+      "label": "B",
+      "address": "0xc7DC0001fe81A62Ba6bF1ACCBf28EE121A5919Da",
+      "nonce": 2,
+      "balanceWei": "19979000000000000",
+      "challengeSponsorBudgetWei": "9958848000000000"
+    },
+    {
+      "label": "C",
+      "address": "0xa21110E1eE010B70EbB5C7905Bb5Dc171B296562",
+      "nonce": 8,
+      "balanceWei": "19886548000000000",
+      "challengeSponsorBudgetWei": "0"
+    }
+  ]
+}

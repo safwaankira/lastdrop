@@ -4,12 +4,17 @@
   "description": "Exact-fit gasless agent loop for Pharos native sponsored transactions (type 0x53)",
   "type": "module",
   "license": "MIT",
-  "engines": { "node": ">=18.18.0" },
+  "engines": {
+    "node": ">=18.18.0"
+  },
   "scripts": {
     "test": "node --test",
     "plan": "node scripts/plan.mjs",
     "agent": "node scripts/run-agent.mjs",
-    "verify": "node scripts/verify-boundaries.mjs"
+    "verify": "node scripts/verify-boundaries.mjs",
+    "snapshot": "node scripts/snapshot.mjs"
   },
-  "dependencies": { "ethers": "6.17.0" }
+  "dependencies": {
+    "ethers": "6.17.0"
+  }
 }

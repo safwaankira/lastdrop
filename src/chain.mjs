@@ -24,21 +24,35 @@ export async function chainState(provider, sender) {
 }
 
 /** The sponsor's own read-only answer for these exact fields. */
-export async function previewPayment(provider, { sender, nonce, gasLimit, maxFeePerGas, to, data }) {
-  const r = await challengeSponsor(provider).checkPayment([CHAIN_ID, sender, nonce, gasLimit, maxFeePerGas, 0, [[to, 0, data]], '0x']);
+export async function previewPayment(provider, { sender, nonce, gasLimit, maxFeePerGas, to, data, value = 0n, payerData = '0x' }) {
+  const r = await challengeSponsor(provider).checkPayment([CHAIN_ID, sender, nonce, gasLimit, maxFeePerGas, 0, [[to, value, data]], payerData]);
   return { decision: DECISIONS[Number(r[0])], approved: Number(r[0]) === 0, reserveWei: r[1], remainingWei: r[2] };
 }
 
-/** Gas the whole sponsored transaction needs, willPay included. Null if the node cannot estimate it. */
+/** Thrown when the RPC itself failed (rate limit, timeout, bad URL). Never treated as a revert or a decline. */
+export class RpcError extends Error {}
+
+// A JSON-RPC error object means the node answered and refused; anything else is transport trouble.
+function nodeRefused(e) {
+  return e?.code === 'CALL_EXCEPTION' || (e?.error && typeof e.error.code === 'number' && e.error.code !== -32005 && e.error.code !== 429);
+}
+
+/** Gas the whole sponsored transaction needs, willPay included. Null if the node refuses to estimate it. */
 export async function estimateSponsoredGas(provider, { sender, to, data, payer, ceiling = 300000n }) {
   try {
     return BigInt(await provider.send('eth_estimateGas', [{ from: sender, to, data, value: '0x0', type: '0x53', payer, payerData: '0x', gas: ethers.toQuantity(ceiling) }]));
-  } catch { return null; }
+  } catch (e) {
+    if (nodeRefused(e)) return null;
+    throw new RpcError(`eth_estimateGas failed: ${e.shortMessage || e.message}`);
+  }
 }
 
 /** Would the target call itself revert? Checked before any quota is reserved. */
 export async function targetReverts(provider, { sender, to, data }) {
-  try { await provider.call({ from: sender, to, data }); return false; } catch { return true; }
+  try { await provider.call({ from: sender, to, data }); return false; } catch (e) {
+    if (nodeRefused(e)) return true;
+    throw new RpcError(`eth_call failed: ${e.shortMessage || e.message}`);
+  }
 }
 
 /**
@@ -48,12 +62,12 @@ export async function targetReverts(provider, { sender, to, data }) {
  */
 export async function sendAndAttribute(provider, wallet, tx, { timeoutMs = 90000 } = {}) {
   const { raw, hash } = signSponsored({ chainId: CHAIN_ID, ...tx }, wallet);
-  const out = { hash, explorer: `${EXPLORER}/tx/${hash}`, sender: wallet.address, payer: tx.payer, nonce: tx.nonce, gasLimit: String(tx.gasLimit), maxFeePerGas: String(tx.maxFeePerGas) };
+  const out = { value: String(tx.value ?? 0), payerData: tx.payerData ?? '0x', hash, explorer: `${EXPLORER}/tx/${hash}`, sender: wallet.address, payer: tx.payer, nonce: tx.nonce, gasLimit: String(tx.gasLimit), maxFeePerGas: String(tx.maxFeePerGas) };
   try { await provider.send('eth_sendRawTransaction', [raw]); }
   catch (e) { return { ...out, outcome: 'REJECTED_BEFORE_INCLUSION', rpcError: String(e.error?.message || e.shortMessage || e.message).slice(0, 200) }; }
   const t0 = Date.now(); let rc = null;
   while (!rc && Date.now() - t0 < timeoutMs) { rc = await provider.send('eth_getTransactionReceipt', [hash]); if (!rc) await new Promise((r) => setTimeout(r, 1500)); }
-  if (!rc) return { ...out, outcome: 'INCONCLUSIVE_TIMEOUT' };
+  if (!rc) return { ...out, outcome: 'INCONCLUSIVE_TIMEOUT', note: 'No receipt yet. The nonce may still be pending: check this hash before sending again.' };
   const block = Number(rc.blockNumber);
   const [before, after] = await Promise.all([provider.getBalance(wallet.address, block - 1), provider.getBalance(wallet.address, block)]);
   const fee = BigInt(rc.gasUsed) * BigInt(rc.effectiveGasPrice);

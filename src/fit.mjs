@@ -18,11 +18,13 @@ export function reserveWei({ gasLimit, maxFeePerGas, baseFeePerGas, maxPriorityF
 
 /**
  * Smallest reservation that still executes: gasLimit = gasNeeded, maxFeePerGas = base fee.
+ * gasNeeded is the node's estimate (the lowest limit that executes), which is above gasUsed.
  * Returns fits=false with a reason instead of a transaction that would be declined.
  */
 export function fitGasLimit({ remainingWei, gasNeeded, baseFeePerGas, maxGasLimitPerTx = null, unit = UNIT.LIMIT_X_MAXFEE }) {
   const gasLimit = BigInt(gasNeeded);
   const maxFeePerGas = BigInt(baseFeePerGas);
+  if (gasLimit <= 0n || maxFeePerGas <= 0n) throw new RangeError('gasNeeded and baseFeePerGas must be positive');
   const reserve = reserveWei({ gasLimit, maxFeePerGas, baseFeePerGas: maxFeePerGas, unit });
   const base = { gasLimit, maxFeePerGas, maxPriorityFeePerGas: 0n, reserveWei: reserve, remainingWei: BigInt(remainingWei) };
   if (maxGasLimitPerTx !== null && gasLimit > BigInt(maxGasLimitPerTx)) return { ...base, fits: false, reason: 'GAS_LIMIT_ABOVE_SPONSOR_CAP', actionsLeft: 0n };
